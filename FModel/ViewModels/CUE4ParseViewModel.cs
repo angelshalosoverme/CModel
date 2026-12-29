@@ -1755,6 +1755,8 @@ public class CUE4ParseViewModel : ViewModel
             var dummy = ((AbstractUePackage) pkg).ConstructObject(pointer.Class, pkg);
             if (dummy is not UClass || pointer.Object.Value is not UClass blueprint)
                 continue;
+            if (blueprint.FuncMap is null || blueprint.ClassDefaultObject is null)
+                throw new InvalidDataException($"{blueprint.Name} could not be read completely, so it cannot be decompiled. The Unreal Engine version or the custom versions in the settings may not match this game.");
 
             cppList.Add(blueprint.DecompileBlueprintToPseudo(cookedMetaData));
         }

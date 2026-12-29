@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CUE4Parse.FileProvider.Objects;
+using CUE4Parse.UE4.IO.Objects;
 using CUE4Parse.UE4.VirtualFileSystem;
 using FModel.Settings;
 using FModel.ViewModels;
@@ -246,6 +247,11 @@ public static partial class McpTools
     {
         RequireReady();
         var file = FindFile(args.Required("path"));
+        if (!file.IsUePackage)
+            throw new McpException("References can only be searched for packages (.uasset, .umap).");
+        if (file is not FIoStoreEntry)
+            throw new McpException($"'{file.Path}' is not in an IoStore (.utoc) archive, and references can only be searched in those. This does not mean that nothing uses it.");
+
         return await WorkAsync(args, () => Worker.Begin(_ => Cue.FindReferences(file)), async log =>
         {
             var files = await OnUi(() => Cue.RefVm.SearchResults.ToArray()).ConfigureAwait(false);

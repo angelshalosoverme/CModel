@@ -233,6 +233,7 @@ try:
     assert "PackedGame-Windows.pak" in call("list_archives")
     call("load_archives", mode="selected", archives=["PackedGame-Windows.pak"])
     assert '"answer": 42' in call("open_asset", path="Values.json")
+    call("find_references", fails=True, path="Values.json")
     assert "Picture" in call("open_asset", path="PackedGame/Content/UI/Picture.png", new_tab=True)
     info, picture = call("get_tab_image")
     assert "32x32" in info and picture.startswith(b"\x89PNG")
