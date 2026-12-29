@@ -32,10 +32,10 @@ public static class UpdateService
         try
         {
             var release = await ApplicationService.Api.GitHubApi.GetReleaseAsync("qa");
+            UserSettings.Default.LastUpdateCheck = DateTime.Now;
+
             var latest = release?.Assets?.MaxBy(x => x.CreatedAt);
             if (latest == null) return;
-
-            UserSettings.Default.LastUpdateCheck = DateTime.Now;
 
             var hash = latest.Name.SubstringBeforeLast(".zip");
             ApplicationService.ApplicationView.IsUpdateAvailable = hash != Constants.APP_COMMIT_ID;

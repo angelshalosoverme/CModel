@@ -39,9 +39,21 @@ pak(packed / "PackedGame-Windows.pak", "../../../PackedGame/", {
 output.mkdir(exist_ok=True)
 (game / "Config" / "DefaultGame.ini").write_text("[/Script/EngineSettings.GeneralProjectSettings]\nProjectName=Smoke Game\nSmokeValue=42\n")
 (game / "Content" / "Deep" / "Other.ini").write_text("[Section]\nHello=World\n")
-appdata.mkdir(parents=True, exist_ok=True)
-(appdata / "AppSettings.json").write_text(json.dumps({
-    "OutputDirectory": str(output), "GameDirectory": str(game), "DiscordRpc": 1, "AesReload": 1, "ShowChangelog": False}))
+
+# settings left by FModel, CModel must pick all of them up on its first launch
+fmodel_settings = appdata.parent / "FModel" / "AppSettings.json"
+fmodel_settings.parent.mkdir(parents=True, exist_ok=True)
+aes_key = "0x" + "AB" * 32
+fmodel_settings.write_text(json.dumps({
+    "OutputDirectory": str(output), "GameDirectory": str(game), "DiscordRpc": 1, "AesReload": 1, "ShowChangelog": False,
+    "MeshExportFormat": 1, "AssetAddTab": {"Key": 62, "Modifiers": 4},
+    "PerDirectory": {str(game): {
+        "GameName": "Imported Game", "GameDirectory": str(game), "IsManual": True, "UeVersion": "GAME_UE5_3", "TexturePlatform": 0,
+        "Versioning": {}, "Endpoints": [{"Url": "https://example.com/aes", "Path": "$.key"}, {}],
+        "Directories": [{"Header": "My Favorite", "DirectoryPath": "SmokeGame/Content"}],
+        "AesKeys": {"mainKey": aes_key, "dynamicKeys": []}, "LastAesReload": "2026-01-01T00:00:00"}}}))
+fmodel_original = fmodel_settings.read_bytes()
+assert not (appdata / "AppSettings.json").exists()
 
 bridge = subprocess.Popen([str(exe), "--mcp-stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 answers = queue.Queue()
@@ -107,6 +119,17 @@ try:
     status = wait_ready()
     assert status["Archives"]["Files"] == 2, status
     screenshot("1-start")
+
+    # everything came from FModel
+    assert status["Game"]["UeVersion"] == "GAME_UE5_3", status
+    assert "Imported Game" in call("list_games")
+    assert aes_key in call("aes_keys", action="list")
+    assert "My Favorite" in call("favorite_directories", action="list")
+    imported = json.loads(call("get_settings"))
+    assert imported["AssetAddTab"]["Modifiers"] == "Shift" and imported["OutputDirectory"] == str(output), imported
+    assert imported["AesEndpoint.Url"] == "https://example.com/aes"
+    assert imported["MeshExportFormat"]["value"] == imported["MeshExportFormat"]["options"].split(", ")[1]
+    assert fmodel_settings.read_bytes() == fmodel_original
 
     # access control
     config = json.loads((appdata / "mcp.json").read_text())
@@ -228,6 +251,7 @@ try:
     assert "Tga" in call("get_settings", filter="TextureExportFormat")
     call("app_control", action="close")
     time.sleep(4)
+    assert fmodel_settings.read_bytes() == fmodel_original, "FModel's settings must never change"
     print("All good")
 finally:
     transcript.close()

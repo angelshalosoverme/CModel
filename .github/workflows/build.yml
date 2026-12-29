@@ -57,11 +57,6 @@ jobs:
           path: ./smoke/results
           if-no-files-found: ignore
 
-      - name: TEMP screenshots
-        if: always() && github.ref != 'refs/heads/dev'
-        run: |
-          python -c "import base64,glob,os;[print('SHOT',os.path.basename(p),base64.b64encode(open(p,'rb').read()).decode()) for p in sorted(glob.glob('smoke/results/*.png'))]"
-
       - name: ZIP File
         if: github.ref == 'refs/heads/dev'
         run: Compress-Archive -Path ./FModel/bin/Publish/CModel.exe, ./LICENSE, ./NOTICE -DestinationPath "${{ github.sha }}.zip"

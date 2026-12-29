@@ -17,7 +17,7 @@ CModel is not affiliated with or endorsed by FModel or Anthropic. Please report 
 1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 2. Download the newest zip from the [releases](../../releases/tag/qa) and extract `CModel.exe` into its own folder.
 
-On first launch CModel copies your FModel settings if you have any (games, AES keys, folders). FModel's own settings are not changed, and both apps can be installed side by side.
+On first launch CModel automatically brings over everything from FModel: games, UE versions, AES keys, endpoints, favorite directories, export options and hotkeys. It also keeps using the same output folder, so your exports, backups and mappings are there too. Close FModel before that first launch, because it only saves its settings when it closes. FModel's own settings are not changed, and both apps can be installed side by side.
 
 ### Connecting Claude
 Open the **Claude** menu in CModel.
