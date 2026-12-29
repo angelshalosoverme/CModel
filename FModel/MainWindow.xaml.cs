@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using FModel.Extensions;
+using FModel.Mcp;
 using FModel.Services;
 using FModel.Settings;
 using FModel.ViewModels;
@@ -132,9 +133,21 @@ public partial class MainWindow
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        var newOrUpdated = UserSettings.Default.ShowChangelog;
+        McpTools.IsWindowLoaded = true;
+        try
+        {
+            await InitializeAsync();
+        }
+        finally
+        {
+            McpTools.IsReady = true;
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
 #if !DEBUG
-        UpdateService.CheckForUpdates();
+        _ = UpdateService.CheckForUpdates();
 #endif
 
         switch (UserSettings.Default.AesReload)
@@ -156,9 +169,13 @@ public partial class MainWindow
         await _applicationView.CUE4Parse.Initialize();
         await _applicationView.AesManager.InitAes();
         await _applicationView.UpdateProvider(true);
-#if !DEBUG
-        await _applicationView.CUE4Parse.InitInformation();
-#endif
+        // FModel's news are not shown, they invite users to ask the FModel team for help
+        FLogger.Append(ELog.None, () =>
+        {
+            FLogger.Text("CModel is a free and open-source fork of ", Constants.WHITE);
+            FLogger.Link("FModel", "https://github.com/4sval/FModel");
+            FLogger.Text(", made by Asval and its contributors", Constants.WHITE, true);
+        });
 
         await Task.WhenAll(
             _applicationView.CUE4Parse.VerifyConsoleVariables(),
