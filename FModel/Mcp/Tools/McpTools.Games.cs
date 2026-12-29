@@ -59,7 +59,7 @@ public static partial class McpTools
             {
                 Name = x.GameName,
                 Directory = x.GameDirectory,
-                x.UeVersion,
+                UeVersion = x.UeVersion.ToString(),
                 AddedByUser = x.IsManual,
                 Current = x.GameDirectory == current
             }).ToArray();

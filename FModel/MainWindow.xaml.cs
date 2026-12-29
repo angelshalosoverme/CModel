@@ -169,9 +169,13 @@ public partial class MainWindow
         await _applicationView.CUE4Parse.Initialize();
         await _applicationView.AesManager.InitAes();
         await _applicationView.UpdateProvider(true);
-#if !DEBUG
-        await _applicationView.CUE4Parse.InitInformation();
-#endif
+        // FModel's news are not shown, they invite users to ask the FModel team for help
+        FLogger.Append(ELog.None, () =>
+        {
+            FLogger.Text("CModel is a free and open-source fork of ", Constants.WHITE);
+            FLogger.Link("FModel", "https://github.com/4sval/FModel");
+            FLogger.Text(", made by Asval and its contributors", Constants.WHITE, true);
+        });
 
         await Task.WhenAll(
             _applicationView.CUE4Parse.VerifyConsoleVariables(),

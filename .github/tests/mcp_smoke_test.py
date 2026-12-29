@@ -1,5 +1,5 @@
 """Drives a real CModel window through its MCP server, the same way Claude Desktop does (stdio)."""
-import base64, json, os, pathlib, queue, struct, subprocess, sys, threading, time, urllib.error, urllib.request, zlib
+import base64, hashlib, json, os, pathlib, queue, struct, subprocess, sys, threading, time, urllib.error, urllib.request, zlib
 
 exe, work = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 results = work / "results"
@@ -15,6 +15,24 @@ def png(path, color):
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 8, 2, 0, 0, 0)) +
                      chunk(b"IDAT", zlib.compress(row * 32)) + chunk(b"IEND", b""))
 
+
+def pak(path, mount, files):
+    """smallest valid archive: version 3, not compressed, not encrypted"""
+    text = lambda value: struct.pack("<i", len(value) + 1) + value.encode() + b"\0"
+    entry = lambda offset, data: struct.pack("<qqqi", offset, len(data), len(data), 0) + hashlib.sha1(data).digest() + struct.pack("<BI", 0, 0)
+    body, index = b"", text(mount) + struct.pack("<i", len(files))
+    for name, data in files.items():
+        index += text(name) + entry(len(body), data)
+        body += entry(0, data) + data
+    path.write_bytes(body + index + struct.pack("<IiqQ", 0x5A6F12E1, 3, len(body), len(index)) + hashlib.sha1(index).digest())
+
+
+png(work / "red.png", (217, 118, 86))
+png(work / "blue.png", (0, 0, 255))
+packed = work / "PackedGame"
+packed.mkdir(exist_ok=True)
+pak(packed / "PackedGame-Windows.pak", "../../../PackedGame/", {
+    "Content/UI/Picture.png": (work / "red.png").read_bytes(), "Content/Data/Values.json": b'{"answer":42}'})
 
 (game / "Config").mkdir(parents=True, exist_ok=True)
 (game / "Content" / "Deep").mkdir(parents=True, exist_ok=True)
@@ -156,7 +174,6 @@ try:
     call("list_archives")
 
     # images
-    png(work / "red.png", (217, 118, 86)); png(work / "blue.png", (0, 0, 255))
     assert "69x32" in call("merge_images", images=[str(work / "red.png"), str(work / "blue.png")], output=str(output / "merged.png"))
     call("audio_player", action="status")
 
@@ -183,6 +200,26 @@ try:
     call("window_input", action="key", keys="Escape")
     call("window_input", fails=True, action="key", keys="Win+R")
     call("get_log")
+
+    # another game, with a real archive
+    call("select_game", fails=True, game="Nope")
+    call("select_game", game=str(packed), name="Packed", ue_version="4.27")
+    time.sleep(5)
+    status = wait_ready()
+    assert status["Game"]["UeVersion"] == "GAME_UE4_27" and status["Archives"]["Mounted"] == 1, status
+    assert "PackedGame-Windows.pak" in call("list_archives")
+    call("load_archives", mode="selected", archives=["PackedGame-Windows.pak"])
+    assert '"answer": 42' in call("open_asset", path="Values.json")
+    assert "Picture" in call("open_asset", path="PackedGame/Content/UI/Picture.png", new_tab=True)
+    info, picture = call("get_tab_image")
+    assert "32x32" in info and picture.startswith(b"\x89PNG")
+    screenshot("8-image")
+    call("save_tab", content="image", path=str(output / "picture.png"))
+    call("save_tab", content="image")
+    call("window_input", action="click", x=60, y=60)
+    call("select_game", game=str(game))
+    time.sleep(5)
+    wait_ready()
 
     # restarting keeps the connection usable
     call("app_control", action="restart")

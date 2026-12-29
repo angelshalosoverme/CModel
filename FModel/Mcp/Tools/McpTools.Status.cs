@@ -48,7 +48,7 @@ public static partial class McpTools
                     Name = Main.GameDisplayName,
                     Project = IsReady ? Provider.ProjectName : null,
                     Directory = directory.GameDirectory,
-                    directory.UeVersion,
+                    UeVersion = directory.UeVersion.ToString(),
                     Mappings = (Provider.MappingsContainer as FileUsmapTypeMappingsProvider)?.FileName ?? (Provider.MappingsContainer != null ? "loaded" : "none")
                 },
                 Archives = new

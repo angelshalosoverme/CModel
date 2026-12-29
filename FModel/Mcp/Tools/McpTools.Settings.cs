@@ -80,7 +80,12 @@ public static partial class McpTools
             var result = new JObject();
             foreach (var setting in EnumerateSettings().Where(x => x.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)))
             {
-                var value = setting.Value is { } current ? JToken.FromObject(current, _settingsSerializer) : JValue.CreateNull();
+                var value = setting.Value switch
+                {
+                    null => JValue.CreateNull(),
+                    Enum current => new JValue(current.ToString()),
+                    var current => JToken.FromObject(current, _settingsSerializer)
+                };
                 if (setting.Type.IsEnum && Enum.GetNames(setting.Type) is { Length: <= maxOptions } options)
                     result[setting.Name] = new JObject { ["value"] = value, ["options"] = string.Join(", ", options) };
                 else
