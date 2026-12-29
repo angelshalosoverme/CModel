@@ -18,6 +18,9 @@ jobs:
         with:
           submodules: 'recursive'
 
+      - name: Patch CUE4Parse
+        run: git -C CUE4Parse apply "${{ github.workspace }}/.github/patches/cue4parse-blueprint-code.patch"
+
       - name: .NET 10 Setup
         uses: actions/setup-dotnet@v5
         with:

@@ -43,6 +43,7 @@ The server only listens on your own computer (port 47821 by default), needs a pr
 ```
 git clone --recursive https://github.com/angelshalosoverme/CModel
 cd CModel
+git -C CUE4Parse apply ../.github/patches/cue4parse-blueprint-code.patch
 dotnet publish FModel/FModel.csproj -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true
 ```
 The code keeps the `FModel` namespace and project name to make merging upstream changes easy. The MCP server is in [`FModel/Mcp`](FModel/Mcp).

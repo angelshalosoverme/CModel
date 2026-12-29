@@ -1,0 +1,13 @@
+diff --git a/CUE4Parse/UE4/Kismet/KismetExpression.cs b/CUE4Parse/UE4/Kismet/KismetExpression.cs
+index 6ea3e2d..3e57f7f 100644
+--- a/CUE4Parse/UE4/Kismet/KismetExpression.cs
++++ b/CUE4Parse/UE4/Kismet/KismetExpression.cs
+@@ -16,7 +16,7 @@ public class FKismetPropertyPointer
+ 
+     public FKismetPropertyPointer(FKismetArchive Ar)
+     {
+-        if (Ar.Game >= GAME_UE4_25 || Ar.Game is GAME_AssaultFireFuture)
++        if (Ar.Game >= GAME_UE4_25 || Ar.Game is GAME_AssaultFireFuture || FCoreObjectVersion.Get(Ar) >= FCoreObjectVersion.Type.FProperties)
+         {
+             New = new FFieldPath(Ar);
+         }
